@@ -1,6 +1,10 @@
 package-as: MetaCompletionTracker
 enable-nolib-creation: no
 
+manual-changelog:
+  filename: RELEASE_NOTES.md
+  markup-type: markdown
+
 ignore:
   - .github
   - .gitignore
@@ -10,4 +14,7 @@ ignore:
   - README.md
   - CONTRIBUTING.md
   - SECURITY.md
+  - CHANGELOG.md
+  - RELEASE_NOTES.md
+  - AGENTS.md
 
