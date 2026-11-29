@@ -47,7 +47,7 @@ local knownMetaParents = {
     -- Midnight
     [62386] = { presetID = 62386, presetName = "Midnight: Light Up the Night", shortName = "MID", expansion = "Midnight" },
     [63630] = { presetID = 63630, presetName = "Assault the Vault", shortName = "Vault", expansion = "Midnight" },
-    [64150] = { presetID = 64150, presetName = "Bane of the Swarm", shortName = "Aqir", expansion = "Midnight" },
+    [63659] = { presetID = 63659, presetName = "Bane of the Swarm", shortName = "Aqir", expansion = "Midnight" },
 }
 
 for k, v in pairs(knownMetaParents) do
@@ -133,12 +133,28 @@ function MCT.Engine.GetAchievementData(achievementID)
     return data
 end
 
+-- Per-walk World Quest lookup cache (avoids duplicate API calls across criteria)
+local function GetCachedWorldQuests(achID, wqCache)
+    if not achID or type(achID) ~= "number" then
+        return nil
+    end
+    if wqCache and wqCache[achID] ~= nil then
+        return wqCache[achID] or nil
+    end
+    local wqData = MCT.Engine.GetAchievementWorldQuests and MCT.Engine.GetAchievementWorldQuests(achID)
+    if wqCache then
+        wqCache[achID] = wqData or false
+    end
+    return wqData
+end
+
 -- Get criteria tree recursively for a meta-achievement
 -- maxDepth: default 5 to support deep hierarchies (Mega Meta -> Zone Meta -> Sub Meta -> Achievement -> Criteria)
-function MCT.Engine.GetCriteriaTree(achievementID, maxDepth, currentDepth, visited, rootMetaPreset)
+function MCT.Engine.GetCriteriaTree(achievementID, maxDepth, currentDepth, visited, rootMetaPreset, wqCache)
     currentDepth = currentDepth or 1
     maxDepth = maxDepth or 5
     visited = visited or {}
+    wqCache = wqCache or {}
 
     if visited[achievementID] then
         return nil
@@ -193,10 +209,10 @@ function MCT.Engine.GetCriteriaTree(achievementID, maxDepth, currentDepth, visit
 
             local subTree = nil
             if currentDepth < maxDepth then
-                subTree = MCT.Engine.GetCriteriaTree(subAchID, maxDepth, currentDepth + 1, nextVisited, rootMetaPreset)
+                subTree = MCT.Engine.GetCriteriaTree(subAchID, maxDepth, currentDepth + 1, nextVisited, rootMetaPreset, wqCache)
             end
 
-            local wqData = MCT.Engine.GetAchievementWorldQuests(subAchID)
+            local wqData = GetCachedWorldQuests(subAchID, wqCache)
             local childActiveWQs = (subTree and subTree.activeWorldQuests) or {}
             local childAllWQs = (subTree and subTree.allWorldQuests) or {}
 
@@ -233,7 +249,7 @@ function MCT.Engine.GetCriteriaTree(achievementID, maxDepth, currentDepth, visit
             tree.data.completed = (tree.totalCriteria > 0 and tree.completedCriteria == tree.totalCriteria)
         end
 
-        tree.worldQuestData = MCT.Engine.GetAchievementWorldQuests(achievementID)
+        tree.worldQuestData = GetCachedWorldQuests(achievementID, wqCache)
         tree.activeWorldQuests = MCT.Engine.FindActiveWorldQuestsInTree(tree)
         tree.allWorldQuests = MCT.Engine.FindAllWorldQuestsInTree(tree)
 
@@ -277,7 +293,7 @@ function MCT.Engine.GetCriteriaTree(achievementID, maxDepth, currentDepth, visit
         if criteriaType == 8 and assetID and assetID > 0 then
             item.isSubAchievement = true
             item.subAchievementData = MCT.Engine.GetAchievementData(assetID)
-            item.worldQuestData = MCT.Engine.GetAchievementWorldQuests(assetID)
+            item.worldQuestData = GetCachedWorldQuests(assetID, wqCache)
 
             -- Keep item.completed and subAchievementData.completed in sync
             if item.subAchievementData and item.subAchievementData.completed then
@@ -302,7 +318,7 @@ function MCT.Engine.GetCriteriaTree(achievementID, maxDepth, currentDepth, visit
                     local nextVisited = {}
                     for k, v in pairs(visited) do nextVisited[k] = v end
                     nextVisited[achievementID] = true
-                    item.subTree = MCT.Engine.GetCriteriaTree(assetID, maxDepth, currentDepth + 1, nextVisited, rootMetaPreset)
+                    item.subTree = MCT.Engine.GetCriteriaTree(assetID, maxDepth, currentDepth + 1, nextVisited, rootMetaPreset, wqCache)
                 end
             end
 
@@ -343,7 +359,7 @@ function MCT.Engine.GetCriteriaTree(achievementID, maxDepth, currentDepth, visit
         tree.percent = achData.completed and 100 or 0
     end
 
-    tree.worldQuestData = MCT.Engine.GetAchievementWorldQuests(achievementID)
+    tree.worldQuestData = GetCachedWorldQuests(achievementID, wqCache)
     tree.activeWorldQuests = MCT.Engine.FindActiveWorldQuestsInTree(tree)
     tree.allWorldQuests = MCT.Engine.FindAllWorldQuestsInTree(tree)
 

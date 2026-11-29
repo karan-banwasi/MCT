@@ -33,6 +33,10 @@ mainFrame:SetScript("OnDragStop", function(self)
 end)
 mainFrame:SetClampedToScreen(true)
 mainFrame:SetFrameStrata("HIGH")
+mainFrame:SetResizable(true)
+if mainFrame.SetResizeBounds then
+    mainFrame:SetResizeBounds(480, 460, 900, 1000)
+end
 
 -- Backdrop styling for the main window frame
 mainFrame:SetBackdrop({
@@ -66,7 +70,7 @@ local titleText = titleBar:CreateFontString(nil, "ARTWORK", "GameFontHighlightMe
 titleText:SetPoint("LEFT", titleIcon, "RIGHT", 8)
 titleText:SetText("|cFF00BFFFMetaCompletionTracker|r")
 
-local addonVersion = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version")) or "2.2.0"
+local addonVersion = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version")) or "dev"
 
 local versionText = titleBar:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
 versionText:SetPoint("LEFT", titleText, "RIGHT", 6)
@@ -219,7 +223,7 @@ local function UpdatePresetNavigation(targetAchID)
     if numSub == 0 then return end
 
     local spacing = 4
-    local totalWidth = 504
+    local totalWidth = math.max((mainFrame:GetWidth() or 520) - 16, 400)
     local btnWidth = math.floor((totalWidth - (numSub - 1) * spacing) / numSub)
 
     for i, p in ipairs(expPresets) do
@@ -290,16 +294,23 @@ local function UpdatePresetNavigation(targetAchID)
 end
 
 -- Create Expansion Buttons
-local numExp = MCT.Expansions and #MCT.Expansions or 0
-local expSpacing = 4
-local totalExpWidth = 504
-local expWidth = numExp > 0 and math.floor((totalExpWidth - (numExp - 1) * expSpacing) / numExp) or 80
+local function UpdateExpansionButtonsLayout()
+    local numBtns = #expansionButtons
+    if numBtns == 0 then return end
+    local spacing = 4
+    local totalWidth = math.max((mainFrame:GetWidth() or 520) - 16, 400)
+    local btnWidth = math.floor((totalWidth - (numBtns - 1) * spacing) / numBtns)
+    for idx, expBtn in ipairs(expansionButtons) do
+        expBtn:SetSize(btnWidth, 24)
+        expBtn:ClearAllPoints()
+        expBtn:SetPoint("LEFT", (idx - 1) * (btnWidth + spacing) + 4, 0)
+    end
+end
 
 if MCT.Expansions then
-    for i, exp in ipairs(MCT.Expansions) do
+    for _, exp in ipairs(MCT.Expansions) do
         local btn = CreateFrame("Button", nil, expansionBar, "BackdropTemplate")
-        btn:SetSize(expWidth, 24)
-        btn:SetPoint("LEFT", (i - 1) * (expWidth + expSpacing) + 4, 0)
+        btn:SetSize(80, 24)
         btn:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8X8",
             edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -355,6 +366,7 @@ if MCT.Expansions then
 
         table.insert(expansionButtons, btn)
     end
+    UpdateExpansionButtonsLayout()
 end
 
 ---------------------------------------------------------------------------
@@ -390,6 +402,8 @@ local function ProcessInput()
             MCT.SelectAchievement(tonumber(achID))
             searchEditBox:SetText("")
             searchEditBox:ClearFocus()
+        else
+            print("|cFF00A6FFMCT:|r Enter a numeric Achievement ID or paste an Achievement link.")
         end
     end
 end
@@ -598,12 +612,33 @@ metaParentText:SetPoint("RIGHT", -4, 0)
 metaParentText:SetJustifyH("LEFT")
 metaParentBtn.text = metaParentText
 
+local function ExpandPathToAchievement(criteriaList, targetID)
+    if not criteriaList or not targetID then return false end
+    for _, item in ipairs(criteriaList) do
+        if item.isSubAchievement and item.assetID then
+            if item.assetID == targetID then
+                if item.subTree and item.subTree.criteria and #item.subTree.criteria > 0 then
+                    expandedNodes[item.assetID] = true
+                end
+                return true
+            end
+            if item.subTree and item.subTree.criteria and ExpandPathToAchievement(item.subTree.criteria, targetID) then
+                expandedNodes[item.assetID] = true
+                return true
+            end
+        end
+    end
+    return false
+end
+
 metaParentBtn:SetScript("OnClick", function(self)
     if self.parentPresetID then
         local targetID = self.targetAchID
         MCT.SelectAchievement(self.parentPresetID)
-        if targetID then
-            expandedNodes[targetID] = true
+        if targetID and activeTree and activeTree.criteria then
+            if not ExpandPathToAchievement(activeTree.criteria, targetID) then
+                expandedNodes[targetID] = true
+            end
             MCT.RefreshDisplay()
         end
     end
@@ -772,7 +807,7 @@ end)
 ---------------------------------------------------------------------------
 local scrollFrame = CreateFrame("ScrollFrame", "MCT_ScrollFrame", mainFrame, "UIPanelScrollFrameTemplate")
 scrollFrame:SetPoint("TOPLEFT", headerCard, "BOTTOMLEFT", 0, -8)
-scrollFrame:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -28, 10)
+scrollFrame:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -28, 20)
 scrollFrame:EnableMouseWheel(true)
 
 local scrollChild = CreateFrame("Frame", "MCT_ScrollContent", scrollFrame)
@@ -790,6 +825,30 @@ scrollFrame:SetScript("OnMouseWheel", function(self, delta)
     if newScroll < 0 then newScroll = 0 end
     if newScroll > maxScroll then newScroll = maxScroll end
     self:SetVerticalScroll(newScroll)
+end)
+
+-- Bottom-right resize grip
+local resizeBtn = CreateFrame("Button", nil, mainFrame)
+resizeBtn:SetSize(16, 16)
+resizeBtn:SetPoint("BOTTOMRIGHT", mainFrame, "BOTTOMRIGHT", -4, 4)
+resizeBtn:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+resizeBtn:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+resizeBtn:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+resizeBtn:SetScript("OnMouseDown", function()
+    mainFrame:StartSizing("BOTTOMRIGHT")
+end)
+resizeBtn:SetScript("OnMouseUp", function()
+    mainFrame:StopMovingOrSizing()
+    local w, h = mainFrame:GetSize()
+    if MCT_DB and w and h then
+        MCT_DB.width = math.floor(w + 0.5)
+        MCT_DB.height = math.floor(h + 0.5)
+    end
+    UpdateExpansionButtonsLayout()
+    UpdatePresetNavigation(currentMetaID)
+    if activeTree and MCT.RefreshDisplay then
+        MCT.RefreshDisplay()
+    end
 end)
 
 -- Reusable Row Frame Pool (Hardware-accelerated color textures, zero backdrop overhead)
@@ -1018,8 +1077,8 @@ local function AcquireRow()
                         local s = FormatWQStatus(q)
                         GameTooltip:AddLine("• |cFFFFFFFF" .. q.title .. "|r in |cFFFFD100" .. (q.zoneName or "Unknown") .. "|r - " .. s, 1, 1, 1)
                     end
-                elseif self.parentID then
-                    local pWq = MCT.Engine.GetAchievementWorldQuests and MCT.Engine.GetAchievementWorldQuests(self.parentID)
+                elseif self.parentWQ then
+                    local pWq = self.parentWQ
                     if pWq and pWq.firstQuest then
                         GameTooltip:AddLine(" ")
                         GameTooltip:AddLine("|cFF00BFFFRequired from World Quest:|r " .. pWq.firstQuest.title .. " (" .. pWq.firstQuest.zoneName .. ")", 1, 0.82, 0)
@@ -1075,6 +1134,7 @@ local function ReleaseAllRows()
         row:ClearAllPoints()
         row.data = nil
         row.parentID = nil
+        row.parentWQ = nil
         row.subID = nil
         if row.wqBadge then
             row.wqBadge:Hide()
@@ -1132,7 +1192,7 @@ function MCT.RefreshDisplay()
     local yOffset = 0
     local rowIndex = 0
 
-    local function RenderItem(item, indent, parentID)
+    local function RenderItem(item, indent, parentID, parentWQ)
         local isComplete = item.completed
         if hideDone and isComplete then
             return
@@ -1161,6 +1221,7 @@ function MCT.RefreshDisplay()
             row.data = subData
             row.subID = subData.id
             row.parentID = parentID
+            row.parentWQ = nil
 
             local hasSubTree = item.subTree and item.subTree.criteria and #item.subTree.criteria > 0
 
@@ -1199,9 +1260,6 @@ function MCT.RefreshDisplay()
 
             -- World Quest Badge Check
             local wqData = item.worldQuestData
-            if not wqData and item.isSubAchievement and item.subAchievementData then
-                wqData = MCT.Engine.GetAchievementWorldQuests and MCT.Engine.GetAchievementWorldQuests(item.subAchievementData.id)
-            end
 
             local hasChildActive = item.hasChildActiveWQ or (item.childActiveWQs and #item.childActiveWQs > 0)
             local hasChildWQ = item.hasChildWQ or (item.childAllWQs and #item.childAllWQs > 0)
@@ -1257,7 +1315,7 @@ function MCT.RefreshDisplay()
             -- Recursively render children if expanded
             if hasSubTree and (expandedNodes[subData.id] or false) then
                 for _, child in ipairs(item.subTree.criteria) do
-                    RenderItem(child, indent + 1, subData.id)
+                    RenderItem(child, indent + 1, subData.id, wqData)
                 end
             end
 
@@ -1265,6 +1323,7 @@ function MCT.RefreshDisplay()
             -- Direct criteria row (Quest, Kill, Explore, etc.)
             row.data = item
             row.parentID = parentID
+            row.parentWQ = parentWQ
 
             row.chevron:Hide()
             row.achIcon:Hide()
@@ -1291,7 +1350,6 @@ function MCT.RefreshDisplay()
             row.nameText:SetText(textColor .. cName .. "|r")
 
             -- World Quest Badge Check for Criteria
-            local parentWQ = parentID and MCT.Engine.GetAchievementWorldQuests and MCT.Engine.GetAchievementWorldQuests(parentID)
             local wqData = item.worldQuestData or parentWQ
             row.wqBadge.worldQuestData = wqData
             row.wqBadge.subData = nil
@@ -1320,7 +1378,7 @@ function MCT.RefreshDisplay()
     end
 
     for _, item in ipairs(activeTree.criteria) do
-        RenderItem(item, 0, currentMetaID)
+        RenderItem(item, 0, currentMetaID, activeTree.worldQuestData)
     end
 
     scrollChild:SetHeight(math.max(yOffset + 20, 300))
@@ -1525,19 +1583,39 @@ eventFrame:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
 
 -- Throttled refresh to prevent visual hitching during event bursts
 local refreshPending = false
+function MCT.RefreshActiveTree()
+    if not currentMetaID then return end
+    local prevScroll = scrollFrame:GetVerticalScroll() or 0
+    activeTree = MCT.Engine.GetCriteriaTree(currentMetaID, 5, 1)
+    if activeTree then
+        UpdateProgressBar(activeTree)
+        UpdateWorldQuestBanners(activeTree)
+        MCT.RefreshDisplay()
+        local maxScroll = scrollFrame:GetVerticalScrollRange() or 0
+        scrollFrame:SetVerticalScroll(math.min(prevScroll, maxScroll))
+    end
+end
+
+function MCT.ToggleWindow()
+    if mainFrame:IsShown() then
+        mainFrame:Hide()
+    else
+        mainFrame:Show()
+        if activeTree and currentMetaID then
+            MCT.RefreshActiveTree()
+        else
+            MCT.SelectAchievement(currentMetaID or MCT.DefaultPresetID)
+        end
+    end
+end
+
 local function RequestThrottledRefresh()
     if refreshPending or not mainFrame:IsShown() or not currentMetaID then return end
     refreshPending = true
     C_Timer.After(0.2, function()
         refreshPending = false
         if mainFrame:IsShown() and currentMetaID then
-            -- Re-evaluate tree data and smoothly update UI
-            activeTree = MCT.Engine.GetCriteriaTree(currentMetaID, 5, 1)
-            if activeTree then
-                UpdateProgressBar(activeTree)
-                UpdateWorldQuestBanners(activeTree)
-                MCT.RefreshDisplay()
-            end
+            MCT.RefreshActiveTree()
         end
     end)
 end
@@ -1549,13 +1627,17 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
             hideCompletedCheck:SetChecked(MCT_DB.hideCompleted)
         end
 
+        if MCT_DB.width and MCT_DB.height then
+            mainFrame:SetSize(MCT_DB.width, MCT_DB.height)
+            UpdateExpansionButtonsLayout()
+        end
+
         if MCT_DB.point then
             mainFrame:ClearAllPoints()
             mainFrame:SetPoint(MCT_DB.point, UIParent, MCT_DB.relativePoint or "CENTER", MCT_DB.x or 0, MCT_DB.y or 0)
         end
 
-        local targetID = MCT_DB.selectedPresetID or MCT.DefaultPresetID
-        MCT.SelectAchievement(targetID)
+        currentMetaID = MCT_DB.selectedPresetID or MCT.DefaultPresetID
 
         print("|cFF00A6FFMetaCompletionTracker|r v" .. addonVersion .. " loaded. Type |cFF00FF00/mct|r to toggle.")
 
@@ -1572,9 +1654,16 @@ SlashCmdList["MCT"] = function(msg)
     if command == "reset" then
         MCT_DB = {}
         hideCompletedCheck:SetChecked(false)
+        mainFrame:SetSize(520, 680)
+        UpdateExpansionButtonsLayout()
         mainFrame:ClearAllPoints()
         mainFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-        MCT.SelectAchievement(MCT.DefaultPresetID)
+        expandedNodes = {}
+        activeTree = nil
+        currentMetaID = MCT.DefaultPresetID
+        if mainFrame:IsShown() then
+            MCT.SelectAchievement(MCT.DefaultPresetID)
+        end
         print("|cFF00A6FFMCT:|r Settings and position have been reset.")
         return
     end
@@ -1586,19 +1675,26 @@ SlashCmdList["MCT"] = function(msg)
         return
     end
 
-    if mainFrame:IsShown() then
-        mainFrame:Hide()
-    else
-        mainFrame:Show()
-        if currentMetaID then
-            MCT.SelectAchievement(currentMetaID)
-        else
-            MCT.SelectAchievement(MCT.DefaultPresetID)
-        end
-    end
+    MCT.ToggleWindow()
 end
 
 SLASH_HIDEMCT1 = "/hidemct"
 SlashCmdList["HIDEMCT"] = function()
     mainFrame:Hide()
+end
+
+-- Blizzard Addon Compartment callbacks
+function MCT_OnAddonCompartmentClick()
+    MCT.ToggleWindow()
+end
+
+function MCT_OnAddonCompartmentEnter(_, menuButtonFrame)
+    GameTooltip:SetOwner(menuButtonFrame or UIParent, "ANCHOR_LEFT")
+    GameTooltip:AddLine("|cFF00BFFFMetaCompletionTracker|r", 1, 1, 1)
+    GameTooltip:AddLine("|cFF00FF00Left-Click|r: Toggle window", 0.8, 0.8, 0.8)
+    GameTooltip:Show()
+end
+
+function MCT_OnAddonCompartmentLeave()
+    GameTooltip:Hide()
 end

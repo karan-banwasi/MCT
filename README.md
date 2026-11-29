@@ -52,7 +52,7 @@
 | **The War Within** | Khaz Algar Diplomat | `40537` | Expansion Meta | *Renown Progress* |
 | **Midnight** | Light Up the Night | `62386` | Expansion Super-Meta | *Brilliant Petalwing* (Mount) |
 | **Midnight** | Assault the Vault | `63630` | Zone Super-Meta | *Venomous Coiler* (Mount) |
-| **Midnight** | Bane of the Swarm | `64150` | Zone Super-Meta | *Bane of the Swarm* (Title) |
+| **Midnight** | Bane of the Swarm | `63659` | Zone Super-Meta | *Bane of the Swarm* (Title) |
 | **World Events** | What a Long, Strange Trip It's Been | `2144` | Holiday Super-Meta | *Reins of the Violet Proto-Drake* (310% Mount) |
 
 ---

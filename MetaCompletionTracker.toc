@@ -2,9 +2,13 @@
 ## Title: |cFF00A6FFMetaCompletionTracker|r
 ## Notes: Track progress and missing requirements for expansion-wide and custom meta-achievements.
 ## Author: Egepi, Toddish
-## Version: 2.2.0
+## Version: 2.3.0
 ## SavedVariables: MCT_DB
 ## X-Curse-Project-ID: 1151893
+## IconTexture: Interface\Icons\Achievement_General
+## AddonCompartmentFunc: MCT_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: MCT_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: MCT_OnAddonCompartmentLeave
 
 Presets.lua
 WorldQuests.lua

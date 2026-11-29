@@ -1,34 +1,48 @@
-# Source and destination paths
-
-$sourcePath = $PSScriptRoot
-$destinationPath = "C:\Program Files (x86)\World of Warcraft\_retail_\Interface\AddOns\MetaCompletionTracker"
-
-# Files to copy
-$addonFiles = @(
-    "MetaCompletionTracker.toc",
-    "Presets.lua",
-    "WorldQuests.lua",
-    "AchievementEngine.lua",
-    "MCT.lua"
+param(
+    [string]$DestinationPath = "C:\Program Files (x86)\World of Warcraft\_retail_\Interface\AddOns\MetaCompletionTracker"
 )
 
-# Ensure destination directory exists, create it if not
-if (-Not (Test-Path -Path $destinationPath)) {
-    Write-Output "Destination directory does not exist. Creating it: $destinationPath"
-    New-Item -ItemType Directory -Force -Path $destinationPath
+$sourcePath = $PSScriptRoot
+$tocPath = Join-Path $sourcePath "MetaCompletionTracker.toc"
+
+if (-not (Test-Path -Path $tocPath)) {
+    throw "Could not find MetaCompletionTracker.toc at $tocPath"
 }
 
-# Copy the addon files to destination
-Write-Output "Copying addon files from $sourcePath to $destinationPath..."
+$addonFiles = [System.Collections.Generic.List[string]]::new()
+$addonFiles.Add("MetaCompletionTracker.toc")
+
+foreach ($rawLine in Get-Content -Path $tocPath -Encoding UTF8) {
+    $line = $rawLine.Trim()
+    if ([string]::IsNullOrWhiteSpace($line) -or $line.StartsWith("#")) {
+        continue
+    }
+    $addonFiles.Add($line)
+}
+
+if (Test-Path -Path (Join-Path $sourcePath "LICENSE")) {
+    $addonFiles.Add("LICENSE")
+}
+
+if (-not (Test-Path -Path $DestinationPath)) {
+    Write-Output "Destination directory does not exist. Creating it: $DestinationPath"
+    New-Item -ItemType Directory -Force -Path $DestinationPath | Out-Null
+}
+
+Write-Output "Copying addon files from $sourcePath to $DestinationPath..."
 foreach ($file in $addonFiles) {
     $filePath = Join-Path $sourcePath $file
     if (Test-Path -Path $filePath) {
-        Copy-Item -Path $filePath -Destination $destinationPath -Force
+        $targetFile = Join-Path $DestinationPath $file
+        $targetDir = Split-Path -Path $targetFile -Parent
+        if (-not (Test-Path -Path $targetDir)) {
+            New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+        }
+        Copy-Item -Path $filePath -Destination $targetFile -Force
         Write-Output "  Copied: $file"
     } else {
         Write-Warning "  File not found: $filePath"
     }
 }
 
-# Confirmation message
 Write-Output "Files have been copied successfully!"

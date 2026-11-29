@@ -34,8 +34,6 @@ read_globals = {
     "QuestUtils_IsQuestWorldQuest",
     "Enum",
     "IsShiftKeyDown",
-    "tinsert",
-    "strtrim",
 }
 
 globals = {
@@ -43,4 +41,7 @@ globals = {
     "SlashCmdList",
     "SLASH_MCT1",
     "SLASH_HIDEMCT1",
+    "MCT_OnAddonCompartmentClick",
+    "MCT_OnAddonCompartmentEnter",
+    "MCT_OnAddonCompartmentLeave",
 }

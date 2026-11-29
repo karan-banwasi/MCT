@@ -179,14 +179,6 @@ MCT.WorldQuests = {
             notes = "Complete rotating Temple Patrols (10m), Temple Strikes, Temple Incursions, and defeat Ancient Foes.",
         }
     },
-    [64150] = { -- Bane of the Swarm / Aqir Invasions
-        {
-            questID = 84100,
-            name = "Aqir Invasions",
-            zone = "Eversong Woods / Zul'Aman",
-            notes = "Participate in hourly zone-wide Aqir Invasions in Eversong Woods or Zul'Aman. Complete scenario variants and defeat the Aqir Monstrosity.",
-        }
-    },
 }
 
 ---------------------------------------------------------------------------
@@ -352,12 +344,19 @@ function MCT.Engine.GetAchievementWorldQuests(achievementID)
         if qInfo then
             -- If primary ID not active, check alt IDs
             if not qInfo.isActive and entry.altQuestIDs then
+                local completedAlt = nil
                 for _, altID in ipairs(entry.altQuestIDs) do
                     local altInfo = MCT.Engine.GetWorldQuestInfo(altID, entry)
                     if altInfo and altInfo.isActive then
                         qInfo = altInfo
+                        completedAlt = nil
                         break
+                    elseif altInfo and altInfo.isCompleted and not completedAlt then
+                        completedAlt = altInfo
                     end
+                end
+                if completedAlt and not qInfo.isCompleted then
+                    qInfo = completedAlt
                 end
             end
 
@@ -403,19 +402,22 @@ end
 
 -- Track World Quest in Blizzard Objective Tracker
 function MCT.Engine.TrackWorldQuest(questID)
-    if not questID or questID <= 0 then return end
+    if not questID or type(questID) ~= "number" or questID <= 0 then return end
 
-    if C_ContentTracking and C_ContentTracking.StartTracking and Enum and Enum.ContentTrackingType then
-        C_ContentTracking.StartTracking(Enum.ContentTrackingType.Quest, questID)
+    if C_QuestLog and C_QuestLog.AddWorldQuestWatch then
+        local watchType = (Enum and Enum.QuestWatchType and Enum.QuestWatchType.Manual) or 1
+        if C_QuestLog.AddWorldQuestWatch(questID, watchType) then
+            print("|cFF00A6FFMCT:|r Tracking World Quest #" .. questID)
+            return
+        end
+    end
+
+    if C_QuestLog and C_QuestLog.AddQuestWatch and C_QuestLog.AddQuestWatch(questID) then
         print("|cFF00A6FFMCT:|r Tracking World Quest #" .. questID)
         return
     end
 
-    if C_QuestLog and C_QuestLog.AddWorldQuestWatch then
-        local watchType = (Enum and Enum.QuestWatchType and Enum.QuestWatchType.Manual) or 1
-        C_QuestLog.AddWorldQuestWatch(questID, watchType)
-        print("|cFF00A6FFMCT:|r Tracking World Quest #" .. questID)
-    end
+    print("|cFF00A6FFMCT:|r World Quest #" .. questID .. " is not currently active or cannot be tracked.")
 end
 
 local function CollectWorldQuestsInTree(tree, onlyActive)
@@ -453,8 +455,7 @@ local function CollectWorldQuestsInTree(tree, onlyActive)
                 local subData = item.subAchievementData
                 if not subData.completed and not visited[subData.id] then
                     visited[subData.id] = true
-                    local wqData = MCT.Engine.GetAchievementWorldQuests(subData.id)
-                    AddMatch(subData.id, subData.name, wqData)
+                    AddMatch(subData.id, subData.name, item.worldQuestData)
                     if item.subTree and item.subTree.criteria then
                         SearchCriteria(item.subTree.criteria, subData.id)
                     end
@@ -477,8 +478,7 @@ local function CollectWorldQuestsInTree(tree, onlyActive)
     -- Also check the root achievement itself if uncompleted
     if tree.data and not tree.data.completed and not visited[tree.id] then
         visited[tree.id] = true
-        local rootWq = MCT.Engine.GetAchievementWorldQuests(tree.id)
-        AddMatch(tree.id, tree.data.name, rootWq)
+        AddMatch(tree.id, tree.data.name, tree.worldQuestData)
     end
 
     SearchCriteria(tree.criteria, tree.id)

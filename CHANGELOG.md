@@ -2,6 +2,16 @@
 
 All notable World of Warcraft addon changes to **MetaCompletionTracker** are documented in this file.
 
+## v2.3.0
+
+- Fixed **Bane of the Swarm** (`63659`) preset ID so it loads and expands cleanly to its 3 sub-achievements, and removed its incorrect World Quest banner/badge mapping.
+- Fixed Shift-click World Quest tracking to use `C_QuestLog.AddWorldQuestWatch` (with quest-watch fallback and offline feedback).
+- Fixed rotating World Quest `Done` / `Completed Today` detection when an alternate rotating quest ID was completed.
+- Fixed **[View in Meta]** navigation to expand all intermediate parent achievements down to deeply nested criteria.
+- Added native Blizzard **Addon Compartment** (minimap dropdown) integration for one-click toggling.
+- Made the main window resizable (with saved dimensions and dynamic expansion/preset tab layout) and added feedback for invalid Custom ID input.
+- Preserved expanded sections and scroll position when toggling `/mct`, deferred initial tree building until first open, and cached World Quest lookups per refresh for smoother performance on large meta-achievements.
+
 ## v2.2.0
 
 - Added **The War Within: Worldsoul-Searching** (`61451`) expansion super-meta preset (*Geargrinder Mk. 11* mount & *Drained Dark Heart of Galakrond* decor).
