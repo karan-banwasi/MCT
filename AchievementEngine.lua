@@ -47,7 +47,6 @@ local knownMetaParents = {
     -- Midnight
     [62386] = { presetID = 62386, presetName = "Midnight: Light Up the Night", shortName = "MID", expansion = "Midnight" },
     [63630] = { presetID = 63630, presetName = "Assault the Vault", shortName = "Vault", expansion = "Midnight" },
-    [63659] = { presetID = 63659, presetName = "Bane of the Swarm", shortName = "Aqir", expansion = "Midnight" },
 }
 
 for k, v in pairs(knownMetaParents) do

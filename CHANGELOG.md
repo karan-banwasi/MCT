@@ -2,6 +2,11 @@
 
 All notable World of Warcraft addon changes to **MetaCompletionTracker** are documented in this file.
 
+## v2.3.1
+
+- Updated addon compatibility for World of Warcraft Patch 12.1.7 (`Interface: 120107`).
+- Removed the **Bane of the Swarm** (`63659`) meta-achievement preset under Midnight, as Aqir Invasions are no longer available in Patch 12.1.7.
+
 ## v2.3.0
 
 - Fixed **Bane of the Swarm** (`63659`) preset ID so it loads and expands cleanly to its 3 sub-achievements, and removed its incorrect World Quest banner/badge mapping.

@@ -9,7 +9,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/karan-banwasi/MCT?style=flat-square)](https://github.com/karan-banwasi/MCT/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/karan-banwasi/MCT/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/karan-banwasi/MCT/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
-[![WoW Retail](https://img.shields.io/badge/WoW%20Retail-12.1.5%20(Midnight)-purple?style=flat-square)](MetaCompletionTracker.toc)
+[![WoW Retail](https://img.shields.io/badge/WoW%20Retail-12.1.7%20(Midnight)-purple?style=flat-square)](MetaCompletionTracker.toc)
 [![CurseForge](https://img.shields.io/badge/CurseForge-MetaCompletionTracker-orange?style=flat-square)](https://www.curseforge.com/wow/addons/meta-completion-tracker)
 
 </div>
@@ -52,7 +52,6 @@
 | **The War Within** | Khaz Algar Diplomat | `40537` | Expansion Meta | *Renown Progress* |
 | **Midnight** | Light Up the Night | `62386` | Expansion Super-Meta | *Brilliant Petalwing* (Mount) |
 | **Midnight** | Assault the Vault | `63630` | Zone Super-Meta | *Venomous Coiler* (Mount) |
-| **Midnight** | Bane of the Swarm | `63659` | Zone Super-Meta | *Bane of the Swarm* (Title) |
 | **World Events** | What a Long, Strange Trip It's Been | `2144` | Holiday Super-Meta | *Reins of the Violet Proto-Drake* (310% Mount) |
 
 ---
