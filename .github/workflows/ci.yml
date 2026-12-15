@@ -125,7 +125,7 @@ jobs:
 
           # Assert required TOC entry and exclude non-addon files
           unzip -l MetaCompletionTracker-ci-test.zip | grep -q "MetaCompletionTracker/MetaCompletionTracker.toc"
-          for forbidden in ".github" "move.ps1" "README.md" "MCT_Logo.png" ".luacheckrc" "CONTRIBUTING.md" "SECURITY.md" "CHANGELOG.md" "RELEASE_NOTES.md" "AGENTS.md"; do
+          for forbidden in ".github" "README.md" "MCT_Logo.png" ".luacheckrc" "CONTRIBUTING.md" "SECURITY.md" "CHANGELOG.md" "RELEASE_NOTES.md" "AGENTS.md"; do
             if unzip -l MetaCompletionTracker-ci-test.zip | grep -q "$forbidden"; then
               echo "ERROR: Non-addon file '$forbidden' found in packaged zip!"
               exit 1

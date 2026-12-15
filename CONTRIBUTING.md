@@ -10,9 +10,6 @@ Thanks for helping improve **MetaCompletionTracker**!
 
 ## Local Testing & Linting
 
-1. Sync files into your local World of Warcraft `_retail_\Interface\AddOns\MetaCompletionTracker` directory (update `$destinationPath` in `move.ps1` if your installation lives elsewhere):
-   ```powershell
-   .\move.ps1
-   ```
+1. Copy `MetaCompletionTracker.toc`, the `.lua` files listed in it, and `LICENSE` into `<WoW>/_retail_/Interface/AddOns/MetaCompletionTracker/` (or symlink/use your local deploy script).
 2. In-game, run `/reload` and verify `/mct`, preset switching, and custom achievement IDs produce zero Lua errors.
 3. Run `luacheck .` locally if installed; every PR is also checked automatically by GitHub Actions (`.github/workflows/ci.yml`), which runs `luacheck`, validates `MetaCompletionTracker.toc`, and tests addon zip packaging.

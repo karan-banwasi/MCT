@@ -80,10 +80,7 @@ Clone this repository and copy `MetaCompletionTracker.toc`, `Presets.lua`, `Worl
    git clone https://github.com/karan-banwasi/MCT.git
    cd MCT
    ```
-2. Deploy addon files to your local Retail client using the helper script (edit `$destinationPath` inside [`move.ps1`](move.ps1) if WoW is installed on another drive):
-   ```powershell
-   .\move.ps1
-   ```
+2. Copy `MetaCompletionTracker.toc`, the `.lua` files listed in it, and `LICENSE` into `<WoW>/_retail_/Interface/AddOns/MetaCompletionTracker/` (or symlink/use your local deploy script).
 3. Run `/reload` in World of Warcraft to test changes live.
 4. Before opening a pull request, lint the Lua codebase with `luacheck` using the repository's [`.luacheckrc`](.luacheckrc):
    ```bash
